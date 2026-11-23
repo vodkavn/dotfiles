@@ -41,6 +41,14 @@ A shortcut with a known limit gets a one-line comment in this form:
 
     shortcut: <the limit>, <when to upgrade>
 
+## Delegation
+
+Reuse a subagent only to continue the task it was already doing. A child session
+that has been idle for more than 30 minutes is stale: start a fresh subagent
+instead. Resuming it re-sends its whole conversation, and once the provider's
+cache has expired that is a large unnecessary input bill. The global
+`subagent-guard` plugin refuses such a resume.
+
 ## Tools
 
 Verify a tool with `command -v <tool>` before using it. A missing required

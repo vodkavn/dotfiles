@@ -26,7 +26,8 @@ are linked into `$HOME` by `install.sh`.
     config/opencode/plugins/               global: loadout, subagent-watch,
                                            provider-usage, context-detail,
                                            source-control, tui-shortcuts
-                                           (TUI); shell-guard, tool-guard,
+                                           (TUI); shell-guard, secret-guard,
+                                           tool-guard, subagent-guard,
                                            compaction-memory (server)
     package.json, tsconfig.json            the npm tree and the settings that
                                            type-check the plugins
@@ -469,11 +470,11 @@ Enable it per project where table normalisation is actually wanted, with
 
 ## Plugins
 
-Ten plugins in `config/opencode/plugins/`, all global. `loadout`,
+Eleven plugins in `config/opencode/plugins/`, all global. `loadout`,
 `subagent-watch`, `provider-usage`, `context-detail`, `source-control` and
 `tui-shortcuts` are CLI plugins that draw; `shell-guard`, `secret-guard`,
-`tool-guard` and `compaction-memory` are server plugins that only change
-behaviour. The CLI ones still ship a server
+`tool-guard`, `subagent-guard` and `compaction-memory` are server plugins that
+only change behaviour. The CLI ones still ship a server
 entry: discovery needs `index.ts` beside `tui.tsx`, and it is what carries the
 plugin id into the storage namespace.
 
@@ -834,6 +835,26 @@ What it does not detect: a loop that keeps making *different* calls without
 progress (only an identical call is a signal here, because a heuristic over
 dissimilar calls would fire on every honest exploration), and a stall with no
 tool calls at all. Both need a progress signal the agent does not currently emit.
+
+### `subagent-guard` (server)
+
+Refuses to resume a subagent child session that has been idle for more than 30
+minutes. `subagent` accepts a `sessionID` to continue a child, which is right
+while the child is still working on the same task: its context is already built
+and a warm provider cache makes the replay cheap. Once the cache has expired,
+that same replay is a full input bill — the burst this guard removes. The age is
+not visible in the tool's input, so a guideline alone cannot enforce it.
+
+The decision is pure and exported (`staleAge`), and the hook only reads the
+session record. A child whose `busy` time is later than its `idle` time is
+running, so a resume joins it instead of replaying it. A session the guard cannot
+read is left to the tool rather than blocked, because a guard that fails closed
+would break subagents whenever the session store hiccups.
+
+The refusal is a thrown error from `execute.before`, the same cache-safe route
+`tool-guard` takes, and it says the call did not run. The idle limit is
+`MAX_IDLE_MS` in `index.ts`; lowering it trades more fresh children for fewer
+old-context replays.
 
 ### `loadout` (CLI)
 
