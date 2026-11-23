@@ -23,7 +23,6 @@
         "turn_tokens": true
     },
     "experimental": {
-        "new-designs": false,
         "client-mcp": false
     },
     "session": {
