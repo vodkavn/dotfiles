@@ -301,15 +301,14 @@ permissions. A method that changes how the current session writes — the
 These live in `config/opencode/opencode.json` and apply in every project on any
 machine this repository is installed on.
 
-Everything in this file is verified against **opencode v2.2.3**, the release
-this machine runs. The plugin API is beta and the config schema moves, so
-`package.json` pins `@opencode/plugin` and `@opencode/theme` to the running
-opencode version and `@opentui/core` and `@opentui/solid` to the floor that
-version's peer dependency demands (0.8.0 as of v2.2.3). The plugins are
-type-checked against those types, so a plugin that reaches for something the
-host no longer has fails the check rather than the session. Bump all four
-together when opencode is upgraded, and run `npm install` so the committed
-lockfile follows.
+These settings target **opencode v2.4.0**, the release this machine runs. The
+plugin API is beta and the config schema moves, so `package.json` pins
+`@opencode/plugin` and `@opencode/theme` to the running opencode version and
+`@opentui/core` and `@opentui/solid` to the floor that version's peer dependency
+demands (0.9.4 as of v2.4.0). The plugins are type-checked against those types,
+so a plugin that reaches for something the host no longer has fails the check
+rather than the session. Bump all four together when opencode is upgraded, and
+run `npm install` so the committed lockfile follows.
 
 ### `references`
 
