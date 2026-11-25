@@ -838,7 +838,7 @@ tool calls at all. Both need a progress signal the agent does not currently emit
 ### `subagent-guard` (server)
 
 Refuses to resume a subagent child session that has been idle for more than 30
-minutes. `subagent` accepts a `sessionID` to continue a child, which is right
+minutes, or whose context holds more than 400k tokens. `subagent` accepts a `sessionID` to continue a child, which is right
 while the child is still working on the same task: its context is already built
 and a warm provider cache makes the replay cheap. Once the cache has expired,
 that same replay is a full input bill — the burst this guard removes. The age is
@@ -851,9 +851,15 @@ read is left to the tool rather than blocked, because a guard that fails closed
 would break subagents whenever the session store hiccups.
 
 The refusal is a thrown error from `execute.before`, the same cache-safe route
-`tool-guard` takes, and it says the call did not run. The idle limit is
-`MAX_IDLE_MS` in `index.ts`; lowering it trades more fresh children for fewer
+`tool-guard` takes, and it says the call did not run. Both limits are
+constants in a marked block at the top of `index.ts`: `MAX_IDLE_MS` and
+`MAX_CONTEXT_TOKENS`. Lowering either trades more fresh children for fewer
 old-context replays.
+
+The size is the token total of the child's last model step (`oversize`), read
+from `session.context`, so it is the context the model last saw and not the
+session's cumulative spend. A running child is never refused for size, and a
+child whose context cannot be read or has no measured step is left to the tool.
 
 ### `loadout` (CLI)
 

@@ -22,7 +22,7 @@ const load = async (path) => {
     return { ...scope.exports, plugin: scope.plugin }
 }
 
-const fixture = async ({ info } = {}) => {
+const fixture = async ({ info, messages } = {}) => {
     let beforeHook
     let disposed = 0
     let reads = 0
@@ -39,6 +39,10 @@ const fixture = async ({ info } = {}) => {
                 reads++
                 if (info === undefined) throw new Error("no such session")
                 return info(sessionID)
+            },
+            context: async ({ sessionID }) => {
+                if (messages === undefined) throw new Error("no such context")
+                return messages(sessionID)
             },
         },
     })
@@ -118,6 +122,48 @@ test("A session the guard cannot read is left to the tool", async () => {
     const f = await fixture()
     assert.deepEqual(await f.call({ tool: "subagent", input: { sessionID: "ses_missing" } }), [])
     await f.cleanup()
+})
+
+const step = (total) => ({
+    type: "assistant",
+    tokens: { input: total - 3000, output: 1000, reasoning: 500, cache: { read: 1000, write: 500 } },
+})
+
+test("Context size is the last measured step, against the limit", async () => {
+    const { oversize, MAX_CONTEXT_TOKENS } = await load("../config/opencode/plugins/subagent-guard/index.ts")
+    assert.equal(MAX_CONTEXT_TOKENS, 400_000)
+    assert.equal(oversize([step(MAX_CONTEXT_TOKENS)]), undefined)
+    assert.equal(oversize([step(MAX_CONTEXT_TOKENS + 1)]), MAX_CONTEXT_TOKENS + 1)
+    // Only the latest step counts: an earlier large one was since compacted away.
+    assert.equal(oversize([step(900_000), step(50_000), { type: "user" }]), undefined)
+    assert.equal(oversize([{ type: "user" }, { type: "assistant" }]), undefined)
+    assert.equal(oversize(undefined), undefined)
+})
+
+test("An oversize child is refused with its size and the way forward", async () => {
+    const f = await fixture({ info: () => idle(Date.now() - 60_000), messages: () => [step(450_000)] })
+    const refusal = await f.call({ tool: "subagent", input: { sessionID: "ses_big" } })
+    assert.equal(refusal.length, 1)
+    assert.match(refusal[0].text, /did not run this call/)
+    assert.match(refusal[0].text, /450k tokens/)
+    assert.match(refusal[0].text, /400k limit/)
+    assert.match(refusal[0].text, /Start a new subagent/)
+    await f.cleanup()
+})
+
+test("A small child, a running child, and an unreadable context are allowed", async () => {
+    const small = await fixture({ info: () => idle(Date.now() - 60_000), messages: () => [step(50_000)] })
+    assert.deepEqual(await small.call({ tool: "subagent", input: { sessionID: "ses_small" } }), [])
+    await small.cleanup()
+
+    const busy = { time: { idle: Date.now() - 60_000, busy: Date.now() } }
+    const live = await fixture({ info: () => busy, messages: () => [step(450_000)] })
+    assert.deepEqual(await live.call({ tool: "subagent", input: { sessionID: "ses_live" } }), [])
+    await live.cleanup()
+
+    const blind = await fixture({ info: () => idle(Date.now() - 60_000) })
+    assert.deepEqual(await blind.call({ tool: "subagent", input: { sessionID: "ses_blind" } }), [])
+    await blind.cleanup()
 })
 
 test("The hook is released on unload", async () => {
