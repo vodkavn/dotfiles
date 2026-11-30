@@ -1,0 +1,41 @@
+{
+    "$schema": "https://json.schemastore.org/claude-code-settings.json",
+    "theme": "dark",
+    "tui": "fullscreen",
+    "extraKnownMarketplaces": {
+        "cc-marketplace": {
+            "source": {
+                "source": "github",
+                "repo": "kenryu42/cc-marketplace",
+                "ref": "6a6b0a9f4b86d2b8230a1d06872fdd61dcace990"
+            }
+        }
+    },
+    "enabledPlugins": {
+        "cc-safety-net@cc-marketplace": true
+    },
+    "permissions": {
+        "deny": [
+            "Edit(*.env)",
+            "Read(~/.ssh/**)",
+            "Edit(~/.ssh/**)",
+            "Read(~/.aws/**)",
+            "Edit(~/.aws/**)",
+            "Bash(sudo *)",
+            "Bash(doas *)",
+            "Bash(su)",
+            "Bash(su *)",
+            "Bash(curl *)",
+            "Bash(wget *)",
+            "Bash(apt *)",
+            "Bash(apt-get *)",
+            "Bash(aptitude *)",
+            "Bash(git push --force)",
+            "Bash(git push --force *)",
+            "Bash(git push -f)",
+            "Bash(git push -f *)",
+            "Bash(git reset --hard)",
+            "Bash(git reset --hard *)"
+        ]
+    }
+}

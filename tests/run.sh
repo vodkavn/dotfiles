@@ -985,12 +985,87 @@ case_ai_stale_link_prune() {
     return 0
 }
 
+# The Claude Code block in install.sh links config/claude/ entry by entry into
+# ~/.claude/, shares the skills from config/opencode/skills/, and prunes only
+# links into this checkout. ~/.claude/ is mostly Claude Code's own state, so the
+# prune must leave real files and foreign links alone. Replayed, not executed,
+# for the same reason as the cases above.
+case_claude_config_links() {
+    local claude_src="$CASE_DIR/dotfiles/config/claude"
+    local ai_src="$CASE_DIR/dotfiles/config/opencode"
+    local claude_global="$CASE_DIR/home/.claude"
+    mkdir -p -- "$claude_src/agents" "$claude_src/commands" "$ai_src/skills/alpha" \
+        "$ai_src/skills/beta" "$ai_src/commands" "$claude_global/skills/synced" "$claude_global/projects"
+    printf '# rules\n' >"$claude_src/CLAUDE.md"
+    printf '{}\n' >"$claude_src/settings.json"
+    printf 'x\n' >"$claude_src/README.md"
+    : >"$claude_src/agents/reviewer.md"
+    : >"$ai_src/commands/shared.md"
+    ln -s ../../opencode/commands/shared.md "$claude_src/commands/shared.md"
+    : >"$ai_src/skills/alpha/SKILL.md"
+    : >"$ai_src/skills/beta/SKILL.md"
+    printf '{}\n' >"$claude_global/.credentials.json"
+    # A stale link into the checkout, and a foreign link that is not ours.
+    ln -s -- "$ai_src/skills/gone" "$claude_global/skills/gone"
+    ln -s -- "$CASE_DIR/elsewhere" "$claude_global/skills/foreign"
+
+    # The builder, as install.sh runs it: <config/claude dir> <config/opencode dir>.
+    claude_list() (
+        {
+            cd "$1" 2>/dev/null && {
+                find . -mindepth 1 -maxdepth 1 -type f \( -name '*.json' -o -name 'CLAUDE.md' \) -printf '%P\n'
+                find . -mindepth 2 -maxdepth 2 ! -path './skills/*' -printf '%P\n'
+            }
+            cd "$2" 2>/dev/null && find . -mindepth 2 -maxdepth 2 -type d -path './skills/*' -printf '%P\n'
+        } | LC_ALL=C sort
+    )
+    local claude_link_list existing target relative
+    claude_link_list=$(claude_list "$claude_src" "$ai_src")
+    assert_eq "$claude_link_list" "$(printf 'CLAUDE.md\nagents/reviewer.md\ncommands/shared.md\nsettings.json\nskills/alpha\nskills/beta')" \
+        "the rules file, settings, each agent and command, and each shared skill"
+
+    # The prune, as install.sh runs it.
+    while IFS= read -r existing; do
+        [ -n "$existing" ] || continue
+        target=$(readlink "$existing")
+        case "$target" in
+            "$claude_src"/*) relative=${target#"$claude_src"/} ;;
+            "$ai_src"/skills/*) relative=${target#"$ai_src"/} ;;
+            *) continue ;;
+        esac
+        if ! printf '%s\n' "$claude_link_list" | grep -qxF -- "$relative"; then
+            rm -f "$existing"
+        fi
+    done < <(find "$claude_global" -maxdepth 2 -type l 2>/dev/null)
+    # -L, not -e: the stale link dangles, so -e reports it absent before the prune.
+    [ ! -L "$claude_global/skills/gone" ] || die "the stale link was not pruned"
+    [ -L "$claude_global/skills/foreign" ] || die "a link outside this checkout was pruned"
+    assert_exists "$claude_global/.credentials.json"
+    assert_exists "$claude_global/skills/synced"
+
+    # The real tree: every shipped source exists, so no entry is skipped.
+    local real_src="$repo_root/config/claude" real_ai="$repo_root/config/opencode" file src
+    claude_link_list=$(claude_list "$real_src" "$real_ai")
+    assert_contains "$claude_link_list" 'CLAUDE.md'
+    assert_contains "$claude_link_list" 'settings.json'
+    assert_contains "$claude_link_list" 'skills/minimal-change'
+    for file in $claude_link_list; do
+        case $file in
+            skills/*) src=$real_ai/$file ;;
+            *) src=$real_src/$file ;;
+        esac
+        assert_exists "$src"
+    done
+    return 0
+}
+
 # =============================================================================
 # Run
 # =============================================================================
 
 run_case ai_config_link_discovery case_ai_config_link_discovery
 run_case ai_stale_link_prune case_ai_stale_link_prune
+run_case claude_config_links case_claude_config_links
 run_case ai_alias_gates case_ai_alias_gates
 run_case opencode_completion_gate case_opencode_completion_gate
 run_case startup_reload_spaced_home case_startup_reload_spaced_home

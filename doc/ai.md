@@ -1262,6 +1262,71 @@ policy — verify before using, suggest but never install, and never
   `active` status. It resolves against the service's location, which is not
   necessarily the directory you launched from.
 
+## Claude Code
+
+`install.sh` also links a Claude Code global layer when `claude` is on `PATH`.
+It is the one exception to the naming rule: Claude Code reads `~/.claude/`,
+not `~/.config/claude/`, so `config/claude/` maps onto `~/.claude/`.
+
+    config/claude/CLAUDE.md                ~/.claude/CLAUDE.md; imports
+                                           config/opencode/AGENTS.md, so both
+                                           tools read one rules file
+    config/claude/settings.json            ~/.claude/settings.json: theme,
+                                           permissions.deny, and the
+                                           cc-safety-net plugin
+    config/claude/agents/reviewer.md       the read-only reviewer, restricted
+                                           with tools: Read, Grep, Glob
+    config/claude/commands/*.md            relative symlinks to the opencode
+                                           commands that are portable
+                                           (shortcut-debt; new-ai is not)
+    config/opencode/skills/*               ~/.claude/skills/*, shared as is
+    .claude/CLAUDE.md                      project: imports ../AGENTS.md
+
+Entries are linked one by one, because `~/.claude/` is mostly Claude Code's own
+state: credentials, history, `projects/`, `plugins/`, and `skills/synced`. The
+prune removes only links into this checkout whose source is gone.
+`case_claude_config_links` in `tests/run.sh` pins the list and the prune.
+
+`settings.json` is a symlink, so a change made through `/config` lands in this
+repository. Review it before committing.
+
+The MCP servers `context7` and `gh_grep` are added with
+`claude mcp add --scope user --transport http`. They live in `~/.claude.json`,
+which also holds machine state and is never linked. A server that is already
+there is left alone.
+
+`permissions.deny` carries over the opencode `policies` (no `.env` edits, no
+reads or edits under `~/.ssh` and `~/.aws`) and the command words that
+`shell-guard` blocks, plus forced `git push` and `git reset --hard`. These are
+prefix rules, not a parser: on their own, `git push origin main --force` is not
+matched.
+
+The parser is [cc-safety-net](https://github.com/kenryu42/cc-safety-net), the
+project `shell-guard` borrows from, enabled as a plugin. `settings.json` declares
+the `cc-marketplace` marketplace and sets `cc-safety-net@cc-marketplace` to
+`true`, so Claude Code fetches it in the background on the next start; run
+`/reload-plugins` if the first session reports it not cached. Its `PreToolUse`
+hook runs the plugin's bundled `node` script on every tool call (Node.js 22 or
+later). It parses the command, so wrappers and flag order are not meant to hide
+it, and blocks destructive git and `rm` forms, secret reads, and downloads
+piped into a shell. It allows plain `curl` and does not
+block `sudo` or `apt` by name, so `permissions.deny` stays. It fails open: if
+the hook crashes or times out, the tool call runs.
+
+The marketplace `ref` is a full commit SHA, so refreshes cannot move it off the
+reviewed `marketplace.json`. That file points the plugin at its repository's
+`plugin` branch, not a commit, so the code is whatever that branch held when it
+was first fetched, and third-party marketplaces do not auto-update. To update,
+review the new `marketplace.json`, bump the SHA, and update the plugin from
+`/plugin`. Its policy lives in `~/.cc-safety-net/policy.json`, outside this
+repository.
+
+What does not carry over: the TUI plugins, `secret-guard` (a Claude Code hook
+cannot rewrite a built-in tool's output), `tool-guard`, `subagent-guard`,
+`compaction-memory`, `references`, and the formatter. opencode also reads
+`~/.claude/skills/`, so each shared skill is reachable twice through the same
+file. The id is the same both ways.
+
 ## Validation
 
 Agent-facing config is covered by the same suite as the Bash:

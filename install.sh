@@ -239,6 +239,107 @@ fi
 
 #
 ########################
+# Install Claude Code configuration
+#
+# The one exception to the naming rule: Claude Code reads ~/.claude/, not
+# ~/.config/claude/, so config/claude/ maps onto ~/.claude/:
+#   config/claude/CLAUDE.md        ->  ~/.claude/CLAUDE.md (imports the shared
+#                                      config/opencode/AGENTS.md)
+#   config/claude/settings.json    ->  ~/.claude/settings.json
+#   config/claude/<dir>/<entry>    ->  ~/.claude/<dir>/<entry>, one by one
+#   config/opencode/skills/<skill> ->  ~/.claude/skills/<skill>, shared as is
+#
+# ~/.claude/ is mostly Claude Code's own state (credentials, history, projects,
+# plugins, skills/synced), so entries are linked one by one and nothing else in
+# it is touched. The global skills use the same format in both tools, so they
+# are linked from config/opencode/skills/ rather than copied; a new skill there
+# needs no edit here. Commands are opt-in: config/claude/commands/ holds
+# relative symlinks to the opencode commands that are not opencode-specific.
+#
+# MCP servers live in ~/.claude.json, which also holds machine state, so it is
+# never linked; the servers are added with `claude mcp add --scope user`.
+#
+claude_global=$HOME/.claude
+claude_src=$HOME/.dotfiles/config/claude
+
+# Paths relative to ~/.claude/; skills/* resolve into config/opencode/.
+claude_link_list=$(
+    {
+        cd "$claude_src" 2>/dev/null && {
+            find . -mindepth 1 -maxdepth 1 -type f \( -name '*.json' -o -name 'CLAUDE.md' \) -printf '%P\n'
+            find . -mindepth 2 -maxdepth 2 ! -path './skills/*' -printf '%P\n'
+        }
+        cd "$ai_src" 2>/dev/null && find . -mindepth 2 -maxdepth 2 -type d -path './skills/*' -printf '%P\n'
+    } | LC_ALL=C sort
+)
+
+if command -v claude >/dev/null 2>&1; then
+    echo "Installing Claude Code configuration..."
+
+    # Remove links into this checkout whose source is gone, as above. Depth 2
+    # covers every entry this block makes and keeps the scan out of projects/.
+    while IFS= read -r existing; do
+        [ -n "$existing" ] || continue
+        target=$(readlink "$existing")
+        case "$target" in
+            "$claude_src"/*) relative=${target#"$claude_src"/} ;;
+            "$ai_src"/skills/*) relative=${target#"$ai_src"/} ;;
+            *) continue ;;
+        esac
+        if ! printf '%s\n' "$claude_link_list" | grep -qxF -- "$relative"; then
+            echo "--> Removing stale .claude/$relative (no source in this checkout)"
+            rm -f "$existing"
+        fi
+    done < <(find "$claude_global" -maxdepth 2 -type l 2>/dev/null)
+
+    for file in $claude_link_list
+    do
+        case $file in
+            skills/*) src=$ai_src/$file ;;
+            *) src=$claude_src/$file ;;
+        esac
+        dst=$claude_global/$file
+        if [ ! -e "$src" ]; then
+            echo "--> Missing $src, skipped"
+            continue
+        fi
+        if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
+            echo "--> .claude/$file unchanged"
+            continue
+        fi
+        if [ -e "$dst" ] || [ -L "$dst" ]; then
+            mkdir -p "$Dir_bak/claude/$(dirname "$file")"
+            echo "--> Backing up .claude/$file to $Dir_bak/claude/$file"
+            mv -f "$dst" "$Dir_bak/claude/$file"
+            echo "-->   Merge anything worth keeping from $Dir_bak/claude/$file"
+        fi
+        echo "--> Installing .claude/$file..."
+        mkdir -p "$(dirname "$dst")"
+        ln -sf "$src" "$dst"
+    done
+
+    # The same remote MCP servers as config/opencode/opencode.json.
+    while read -r name url; do
+        if command -v jq >/dev/null 2>&1 \
+            && jq -e --arg n "$name" '.mcpServers[$n]' "$HOME/.claude.json" >/dev/null 2>&1; then
+            echo "--> MCP server $name unchanged"
+        elif claude mcp add --scope user --transport http "$name" "$url" </dev/null >/dev/null 2>&1; then
+            echo "--> Added MCP server $name"
+        else
+            echo "--> MCP server $name not added (already configured, or claude mcp add failed)"
+        fi
+    done <<'EOF'
+context7 https://mcp.context7.com/mcp
+gh_grep https://mcp.grep.app
+EOF
+    echo "--> Restart any running Claude Code; it reads settings at startup."
+else
+    echo "--> claude not found, skipping Claude Code configuration"
+    echo "-->   Re-run this script after installing Claude Code."
+fi
+
+#
+########################
 # Install Powerline Font
 echo "Install Powerline Font..."
 font_dir="$HOME/.local/share/fonts"

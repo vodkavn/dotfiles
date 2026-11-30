@@ -13,6 +13,10 @@ tmux/resurrect
 # Agent worktrees created by `opencode` (see .opencode/opencode.json)
 .lane/
 
+# Claude Code's per-machine project settings and worktrees
+.claude/settings.local.json
+.claude/worktrees/
+
 # Dependencies a local opencode plugin may pull in via `bun install`
 config/opencode/plugins/*/node_modules/
 

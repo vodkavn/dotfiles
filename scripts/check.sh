@@ -41,7 +41,8 @@ json_files=("$root"/.opencode/**/*.json "$root"/.kilo/*.json "$root"/.vscode/*.j
 meta_files=("$root"/.opencode/commands/*.md "$root"/.opencode/agents/*.md \
     "$root"/.opencode/skills/*/SKILL.md \
     "$root"/config/opencode/commands/*.md "$root"/config/opencode/agents/*.md \
-    "$root"/config/opencode/skills/*/SKILL.md)
+    "$root"/config/opencode/skills/*/SKILL.md \
+    "$root"/config/claude/commands/*.md "$root"/config/claude/agents/*.md)
 failures=0
 blocked=0
 skipped=0
@@ -213,7 +214,7 @@ PY
     elif (( meta_blocked )); then
         blocked=$((blocked + 1))
     else
-        printf 'PASS: agent metadata (.opencode/ and config/opencode/ commands, agents, skills; %s files)\n' "$meta_count"
+        printf 'PASS: agent metadata (.opencode/, config/opencode/ and config/claude/ commands, agents, skills; %s files)\n' "$meta_count"
     fi
 
     # GitHub Actions workflows are YAML. A malformed one fails only after a push,
