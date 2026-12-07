@@ -2,6 +2,10 @@
     "$schema": "https://json.schemastore.org/claude-code-settings.json",
     "theme": "dark",
     "tui": "fullscreen",
+    "statusLine": {
+        "type": "command",
+        "command": "bash ~/.claude/statusline-command.sh"
+    },
     "extraKnownMarketplaces": {
         "cc-marketplace": {
             "source": {

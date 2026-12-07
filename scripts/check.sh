@@ -34,8 +34,9 @@ root=$(CDPATH='' builtin cd -- "$script_dir/.." && builtin pwd -P) || exit 1
 shopt -s globstar nullglob
 files=("$root/bashrc" "$root/bash_profile" "$root/bash_logout" "$root/install.sh"
     "$root"/bash/**/*.bash "$root"/bash/*.sh "$root"/.kilo/*.sh
+    "$root"/config/claude/*.sh
     "$root"/scripts/**/*.sh "$root"/tests/**/*.sh)
-lint_files=("$root"/scripts/**/*.sh "$root"/tests/**/*.sh)
+lint_files=("$root"/scripts/**/*.sh "$root"/tests/**/*.sh "$root"/config/claude/*.sh)
 json_files=("$root"/.opencode/**/*.json "$root"/.kilo/*.json "$root"/.vscode/*.json
     "$root"/config/**/*.json)
 meta_files=("$root"/.opencode/commands/*.md "$root"/.opencode/agents/*.md \
@@ -138,7 +139,7 @@ if [[ $mode != syntax ]]; then
         printf 'EXCLUDED: ShellCheck (--no-lint was explicitly requested).\n'
     elif command -v shellcheck >/dev/null 2>&1 && shellcheck_bin=$(type -P shellcheck); then
         if "$shellcheck_bin" -s bash "${lint_files[@]}"; then
-            printf 'PASS: ShellCheck (scripts/ and tests/ only; legacy config lint is not included)\n'
+            printf 'PASS: ShellCheck (scripts/, tests/, and config/claude/ only; legacy config lint is not included)\n'
         else
             failures=$((failures + 1))
         fi

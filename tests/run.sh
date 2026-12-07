@@ -999,6 +999,7 @@ case_claude_config_links() {
     printf '# rules\n' >"$claude_src/CLAUDE.md"
     printf '{}\n' >"$claude_src/settings.json"
     printf 'x\n' >"$claude_src/README.md"
+    : >"$claude_src/statusline-command.sh"
     : >"$claude_src/agents/reviewer.md"
     : >"$ai_src/commands/shared.md"
     ln -s ../../opencode/commands/shared.md "$claude_src/commands/shared.md"
@@ -1013,7 +1014,7 @@ case_claude_config_links() {
     claude_list() (
         {
             cd "$1" 2>/dev/null && {
-                find . -mindepth 1 -maxdepth 1 -type f \( -name '*.json' -o -name 'CLAUDE.md' \) -printf '%P\n'
+                find . -mindepth 1 -maxdepth 1 -type f \( -name '*.json' -o -name '*.sh' -o -name 'CLAUDE.md' \) -printf '%P\n'
                 find . -mindepth 2 -maxdepth 2 ! -path './skills/*' -printf '%P\n'
             }
             cd "$2" 2>/dev/null && find . -mindepth 2 -maxdepth 2 -type d -path './skills/*' -printf '%P\n'
@@ -1021,7 +1022,7 @@ case_claude_config_links() {
     )
     local claude_link_list existing target relative
     claude_link_list=$(claude_list "$claude_src" "$ai_src")
-    assert_eq "$claude_link_list" "$(printf 'CLAUDE.md\nagents/reviewer.md\ncommands/shared.md\nsettings.json\nskills/alpha\nskills/beta')" \
+    assert_eq "$claude_link_list" "$(printf 'CLAUDE.md\nagents/reviewer.md\ncommands/shared.md\nsettings.json\nskills/alpha\nskills/beta\nstatusline-command.sh')" \
         "the rules file, settings, each agent and command, and each shared skill"
 
     # The prune, as install.sh runs it.
@@ -1048,6 +1049,7 @@ case_claude_config_links() {
     claude_link_list=$(claude_list "$real_src" "$real_ai")
     assert_contains "$claude_link_list" 'CLAUDE.md'
     assert_contains "$claude_link_list" 'settings.json'
+    assert_contains "$claude_link_list" 'statusline-command.sh'
     assert_contains "$claude_link_list" 'skills/minimal-change'
     for file in $claude_link_list; do
         case $file in

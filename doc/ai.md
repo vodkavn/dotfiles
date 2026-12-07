@@ -1274,6 +1274,10 @@ not `~/.config/claude/`, so `config/claude/` maps onto `~/.claude/`.
     config/claude/settings.json            ~/.claude/settings.json: theme,
                                            permissions.deny, and the
                                            cc-safety-net plugin
+    config/claude/statusline-command.sh    ~/.claude/statusline-command.sh: time,
+                                           host, directory, branch, model, and
+                                           context use; needs jq and a
+                                           Powerline font
     config/claude/agents/reviewer.md       the read-only reviewer, restricted
                                            with tools: Read, Grep, Glob
     config/claude/commands/*.md            relative symlinks to the opencode

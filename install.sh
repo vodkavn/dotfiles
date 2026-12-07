@@ -246,6 +246,7 @@ fi
 #   config/claude/CLAUDE.md        ->  ~/.claude/CLAUDE.md (imports the shared
 #                                      config/opencode/AGENTS.md)
 #   config/claude/settings.json    ->  ~/.claude/settings.json
+#   config/claude/*.sh             ->  ~/.claude/*.sh (the status line)
 #   config/claude/<dir>/<entry>    ->  ~/.claude/<dir>/<entry>, one by one
 #   config/opencode/skills/<skill> ->  ~/.claude/skills/<skill>, shared as is
 #
@@ -266,7 +267,7 @@ claude_src=$HOME/.dotfiles/config/claude
 claude_link_list=$(
     {
         cd "$claude_src" 2>/dev/null && {
-            find . -mindepth 1 -maxdepth 1 -type f \( -name '*.json' -o -name 'CLAUDE.md' \) -printf '%P\n'
+            find . -mindepth 1 -maxdepth 1 -type f \( -name '*.json' -o -name '*.sh' -o -name 'CLAUDE.md' \) -printf '%P\n'
             find . -mindepth 2 -maxdepth 2 ! -path './skills/*' -printf '%P\n'
         }
         cd "$ai_src" 2>/dev/null && find . -mindepth 2 -maxdepth 2 -type d -path './skills/*' -printf '%P\n'
