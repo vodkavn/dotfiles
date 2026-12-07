@@ -301,13 +301,13 @@ permissions. A method that changes how the current session writes — the
 These live in `config/opencode/opencode.json` and apply in every project on any
 machine this repository is installed on.
 
-These settings target **opencode v2.4.0**, the release this machine runs. The
+These settings target **opencode v2.4.5**, the release this machine runs. The
 plugin API is beta and the config schema moves, so `package.json` pins
 `@opencode/plugin` and `@opencode/theme` to the running opencode version and
-`@opentui/core` and `@opentui/solid` to the floor that version's peer dependency
-demands (0.9.4 as of v2.4.0). The plugins are type-checked against those types,
-so a plugin that reaches for something the host no longer has fails the check
-rather than the session. Bump all four together when opencode is upgraded, and
+`@opentui/core` and `@opentui/solid` to the exact `@opentui/core` version that
+`@opencode/theme` depends on (0.9.13 as of v2.4.5). The plugins are
+type-checked against those types, so a plugin that reaches for something the
+host no longer has fails the check rather than the session. Bump all four together when opencode is upgraded, and
 run `npm install` so the committed lockfile follows.
 
 ### `references`
@@ -412,27 +412,24 @@ _original ask_. Raise it for long documentation sessions.
 
 ### `experimental`
 
-Two experimental switches are on, and both are the ones whose cost is paid in
-tokens this machine already spends:
+One experimental switch is on:
 
     "experimental": {
-        "todo": true,
-        "background_compaction": true
+        "todo": true
     }
 
 `todo` gives the model the `todowrite` tool and draws the list in the session
 and the sidebar.
 
-`background_compaction` writes the summary ahead of the threshold instead of
-at it, so automatic compaction does not pause the session. It is the other half
-of what **compaction-memory** does: that plugin makes the summary lossless,
-this one makes it free of a stall. The cost is that a summary written and never
-used still costs tokens — the summary request reuses the prompt cache, so it is
-far cheaper than a normal turn, and it is skipped entirely in sessions under
-about 64k tokens, so short sessions never pay it.
+Background compaction is no longer experimental. It is `compaction.background`,
+on by default, so this config does not set it. It writes the summary ahead of
+the threshold, so automatic compaction does not pause the session. That
+complements **compaction-memory**, which keeps the original ask through the
+summary. A summary written and never used still costs tokens.
 
-Three more experimental keys exist and are deliberately left off:
-`image_generate` (a connected provider here serves no image model),
+Three other experimental keys are deliberately left unset:
+`image_generate` (it only picks the default image model, and opencode chooses one
+without it),
 `location_idle_timeout` (the 60-minute default is already right for a machine
 with one active project), and `media_blob` (this machine attaches no stored
 image references).
@@ -1353,8 +1350,8 @@ same dependency set.
 
 The tree tracks the running opencode: `@opencode/plugin` and `@opencode/theme`
 are pinned to the same version as the host, and `@opentui/core` and
-`@opentui/solid` to the floor that version's peer dependency requires. A
-plugin type-checked against older types than the host runs is a plugin whose
-guarantees were never checked, so an opencode upgrade bumps all four together.
+`@opentui/solid` to the exact `@opentui/core` version that `@opencode/theme`
+depends on. A plugin type-checked against older types than the host runs is a
+plugin whose guarantees were never checked, so an opencode upgrade bumps all four together.
 
 See `AGENTS.md` for exit codes and prerequisites.
