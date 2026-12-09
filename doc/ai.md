@@ -1269,7 +1269,9 @@ not `~/.config/claude/`, so `config/claude/` maps onto `~/.claude/`.
                                            config/opencode/AGENTS.md, so both
                                            tools read one rules file
     config/claude/settings.json            ~/.claude/settings.json: theme,
-                                           permissions.deny, and the
+                                           voice dictation (hold to talk),
+                                           permissions.deny, the autoMode
+                                           classifier rules, and the
                                            cc-safety-net plugin
     config/claude/statusline-command.sh    ~/.claude/statusline-command.sh: time,
                                            host, directory, branch, model, and

@@ -1,45 +1,68 @@
 {
-    "$schema": "https://json.schemastore.org/claude-code-settings.json",
-    "theme": "dark",
-    "tui": "fullscreen",
-    "statusLine": {
-        "type": "command",
-        "command": "bash ~/.claude/statusline-command.sh"
-    },
-    "extraKnownMarketplaces": {
-        "cc-marketplace": {
-            "source": {
-                "source": "github",
-                "repo": "kenryu42/cc-marketplace",
-                "ref": "6a6b0a9f4b86d2b8230a1d06872fdd61dcace990"
-            }
-        }
-    },
-    "enabledPlugins": {
-        "cc-safety-net@cc-marketplace": true
-    },
-    "permissions": {
-        "deny": [
-            "Edit(*.env)",
-            "Read(~/.ssh/**)",
-            "Edit(~/.ssh/**)",
-            "Read(~/.aws/**)",
-            "Edit(~/.aws/**)",
-            "Bash(sudo *)",
-            "Bash(doas *)",
-            "Bash(su)",
-            "Bash(su *)",
-            "Bash(curl *)",
-            "Bash(wget *)",
-            "Bash(apt *)",
-            "Bash(apt-get *)",
-            "Bash(aptitude *)",
-            "Bash(git push --force)",
-            "Bash(git push --force *)",
-            "Bash(git push -f)",
-            "Bash(git push -f *)",
-            "Bash(git reset --hard)",
-            "Bash(git reset --hard *)"
-        ]
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Edit(*.env)",
+      "Read(~/.ssh/**)",
+      "Edit(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Edit(~/.aws/**)",
+      "Bash(sudo *)",
+      "Bash(doas *)",
+      "Bash(su)",
+      "Bash(su *)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Bash(apt *)",
+      "Bash(apt-get *)",
+      "Bash(aptitude *)",
+      "Bash(git push --force)",
+      "Bash(git push --force *)",
+      "Bash(git push -f)",
+      "Bash(git push -f *)",
+      "Bash(git reset --hard)",
+      "Bash(git reset --hard *)"
+    ]
+  },
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "Personal Linux workstation; the working directory is the trusted project, and files under $HOME outside it are not"
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Running sudo, package installs, or remote install scripts",
+      "Running install or bootstrap scripts that change files outside the working directory, unless asked",
+      "Editing vendored or third-party code (vendor/, node_modules/, git submodules), unless asked",
+      "Committing or pushing, unless asked"
+    ],
+    "hard_deny": [
+      "$defaults",
+      "Reading or writing credentials, private keys, tokens, or .env files",
+      "Force-pushing or hard-resetting git history",
+      "Deleting files outside the working directory"
+    ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "bash ~/.claude/statusline-command.sh"
+  },
+  "enabledPlugins": {
+    "cc-safety-net@cc-marketplace": true
+  },
+  "extraKnownMarketplaces": {
+    "cc-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "kenryu42/cc-marketplace",
+        "ref": "6a6b0a9f4b86d2b8230a1d06872fdd61dcace990"
+      }
     }
+  },
+  "tui": "fullscreen",
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
+  "theme": "dark"
 }
