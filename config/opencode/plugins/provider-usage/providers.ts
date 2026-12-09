@@ -4,8 +4,8 @@
 // and the freshness policy on top of it and never mentions a provider itself,
 // so adding one is an edit to this file alone.
 //
-// Each entry is matched to opencode's stored credential by integration id and
-// declares only a path and a parser. The host comes from the provider's own
+// Each entry is matched to opencode's stored credential by the integration ids
+// it accepts and declares only a path and a parser. The host comes from the provider's own
 // `settings.baseURL` in opencode (see panel.ts's usageUrl), so a region variant
 // or a proxy needs no second declaration; `origin` is the fallback for a
 // provider opencode does not report.
@@ -61,9 +61,18 @@ export type Usage =
     | { readonly id: string; readonly label: string; readonly error: string }
 
 export type Provider = {
-    /** The integration id opencode stores the credential under. */
     readonly id: string
     readonly label: string
+    /**
+     * The opencode integration ids that may hold this provider's credential,
+     * in preference order. Defaults to [id].
+     *
+     * opencode v2 stores the Go plan's key under the `opencode` integration
+     * (its provider record reports `integrationID: "opencode"`), so matching
+     * on the provider id alone finds nothing. `opencode-go` stays in the list
+     * for a key connected to that integration directly.
+     */
+    readonly integrations?: readonly string[]
     /** The usage path, appended to the provider's origin. */
     readonly path: string
     /** The origin used when opencode reports no base URL for the provider. */
@@ -207,6 +216,7 @@ export const PROVIDERS: readonly Provider[] = [
     {
         id: "opencode-go",
         label: "OpenCode Go",
+        integrations: ["opencode", "opencode-go"],
         path: "/zen/go/v1/usage",
         origin: "https://opencode.ai",
         hosts: ["opencode.ai"],

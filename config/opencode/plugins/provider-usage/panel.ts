@@ -112,7 +112,9 @@ export function connections(
     const ready: Connection[] = []
     const absent: string[] = []
     for (const provider of providers) {
-        const key = selectCredential(credentials, provider.id)
+        const key = (provider.integrations ?? [provider.id])
+            .map((integrationID) => selectCredential(credentials, integrationID))
+            .find((candidate) => candidate !== undefined)
         if (key === undefined) absent.push(provider.id)
         else ready.push({ provider, key })
     }

@@ -319,6 +319,23 @@ test("connections keeps only the providers with an active key", () => {
     assert.deepEqual(absent, ["minimax-coding-plan", "deepseek"])
 })
 
+test("connections finds the Go key under the integration opencode v2 stores it in", () => {
+    const go = PROVIDERS.find((provider) => provider.id === "opencode-go")
+    // v2 keeps the Go plan's key under `opencode`, and its provider record says
+    // so (`integrationID: "opencode"`), while the provider is still opencode-go.
+    const v2 = [{ integrationID: "opencode", active: true, value: { type: "key", key: "v2-key" } }]
+    assert.deepEqual(plain(connections(v2, [go])).ready.map((entry) => entry.key), ["v2-key"])
+    // A key connected to the older integration is still accepted.
+    const legacy = [{ integrationID: "opencode-go", active: true, value: { type: "key", key: "old-key" } }]
+    assert.deepEqual(plain(connections(legacy, [go])).ready.map((entry) => entry.key), ["old-key"])
+    // Both present: the declared preference decides, not the list order.
+    const both = [
+        { integrationID: "opencode-go", active: true, value: { type: "key", key: "old-key" } },
+        { integrationID: "opencode", active: true, value: { type: "key", key: "v2-key" } },
+    ]
+    assert.deepEqual(plain(connections(both, [go])).ready.map((entry) => entry.key), ["v2-key"])
+})
+
 // --- formatting ------------------------------------------------------------
 
 test("bar fills in proportion and never leaves the row ragged", () => {
