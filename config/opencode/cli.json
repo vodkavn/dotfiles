@@ -5,6 +5,7 @@
         "mode": "dark"
     },
     "tabs": {
+        "mode": "on",
         "layout": "horizontal",
         "indicators": "status"
     },

@@ -464,6 +464,23 @@ configured more narrowly.
 Enable it per project where table normalisation is actually wanted, with
 `"extensions": [".md"]`.
 
+## TUI settings
+
+`config/opencode/cli.json` holds the terminal-only settings — theme, tabs,
+diffs, prompt, session — and is linked to `~/.config/opencode/cli.json`. It is
+not `opencode.json`: opencode reads terminal preferences from this separate
+file, and there is no project-local copy. Valid edits reload while the TUI is
+running.
+
+`tabs.mode` is the non-obvious one. It is `on` here, not the `auto` default,
+because `auto` hides the session tab strip inside Herdr: Herdr is the terminal
+workspace manager this TUI usually runs under, and opencode yields its own tabs
+to the terminal's. Inside Herdr the strip then disappears with no error, which
+reads as a feature that was removed. `on` keeps opencode's tabs in every
+terminal, Herdr included. The keybinds are unaffected either way — `ctrl+tab`
+and `alt+down` still switch sessions, and `tabs.layout` and `tabs.indicators`
+still choose where and how the strip draws.
+
 ## Plugins
 
 Eleven plugins in `config/opencode/plugins/`, all global. `loadout`,
