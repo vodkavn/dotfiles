@@ -64,8 +64,9 @@ const HEADER = ""
 const SHELL_HEADER = "\u0000shells"
 
 // How many levels below the session on screen to *fetch*. opencode's own event
-// handling syncs direct children only; a subagent is not supposed to delegate
-// further, but the tree does not forbid it, so one extra level is fetched.
+// handling syncs direct children only; since v2.6.0 a subagent may delegate one
+// level further by default, so one extra level is fetched. Raise this if the
+// host's default nesting depth goes past 2.
 //
 // The cap is on fetching only. The walk in panel.ts draws whatever the family
 // links imply, at whatever depth, because a row that is missing is worse than a
