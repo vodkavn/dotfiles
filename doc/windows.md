@@ -61,8 +61,11 @@ and `~/.claude`.
 - `-DryRun` prints every change without touching the filesystem. Run it
   first on a new machine.
 
-Both AI blocks are gated on the tool being on PATH, like `install.sh`:
-without `opencode`/`claude` the block is skipped with a re-run hint. The
+Both AI blocks apply their config whether or not the tool is installed yet
+(unlike `install.sh`, which skips them when the binary is missing): the
+links sit ready for whenever `opencode`/`claude` lands, and absence is
+reported by the tool suggestions instead. Only the MCP registration needs
+`claude`, so it alone is skipped until the binary exists. The
 checkout is expected at `%USERPROFILE%\.dotfiles`: `CLAUDE.md` imports
 `~/.dotfiles/config/opencode/AGENTS.md` and the global `opencode.json`
 references `~/.dotfiles`. Elsewhere the installer warns but still links.

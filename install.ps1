@@ -484,10 +484,10 @@ function Ensure-OpencodeJson {
     }
 }
 
-if (-not (Test-Tool opencode)) {
-    Write-Step '--> opencode not found, skipping AI configuration'
-    Write-Step '-->   Re-run this script after installing opencode.'
-} elseif (-not (Test-Path -LiteralPath $aiSrc)) {
+# Applied whether or not opencode is installed yet: the links sit ready in
+# ~/.config/opencode for whenever it lands, and a missing binary is called
+# out by the tool suggestions at the end, not by skipping the config.
+if (-not (Test-Path -LiteralPath $aiSrc)) {
     Write-Step ("--> No global AI configuration found in " + $aiSrc + ", skipped")
 } else {
     Write-Step 'Installing AI configuration...'
@@ -551,9 +551,10 @@ if ($env:CLAUDE_CONFIG_DIR) {
     $claudeGlobal = Join-Path $HOME '.claude'
 }
 
-if (-not (Test-Tool claude)) {
-    Write-Step '--> claude not found, skipping Claude Code configuration'
-    Write-Step '-->   Re-run this script after installing Claude Code.'
+# Applied whether or not Claude Code is installed yet, as above; only the
+# MCP registration at the end of this block needs the binary.
+if ((-not (Test-Path -LiteralPath $claudeSrc)) -and (-not (Test-Path -LiteralPath (Join-Path $aiSrc 'skills')))) {
+    Write-Step '--> No Claude Code configuration found in this checkout, skipped'
 } else {
     Write-Step 'Installing Claude Code configuration...'
     $claudeEntries = @()
@@ -608,11 +609,17 @@ if (-not (Test-Tool claude)) {
 
     # The same remote MCP servers as config/opencode/opencode.json and
     # install.sh. ~/.claude.json holds machine state and is never linked.
+    # Registration needs the claude binary; the config links above do not.
+    $mcpAvailable = Test-Tool claude
+    if (-not $mcpAvailable) {
+        Write-Step '--> claude not found, skipping MCP server registration (re-run after installing Claude Code)'
+    }
     $mcpServers = @(
         @('context7', 'https://mcp.context7.com/mcp'),
         @('gh_grep', 'https://mcp.grep.app')
     )
     foreach ($server in $mcpServers) {
+        if (-not $mcpAvailable) { continue }
         $name = $server[0]
         $url = $server[1]
         if ($DryRun) {
