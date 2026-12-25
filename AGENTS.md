@@ -9,6 +9,7 @@ This repository contains personal Linux dotfiles, not an application.
 - `tmux.conf` and `tmux/`: tmux configuration, themes, and bundled plugins.
 - `gitconfig`: Git defaults; do not replace personal identity settings without a request.
 - `install.sh`: installation, backups, symlinks, font copying, and plugin updates.
+- `install.ps1`: the Windows counterpart, limited by design to `.gitconfig` (copy-if-absent), a marked PowerShell profile block dot-sourcing `powershell/profile-snippet.ps1`, and the global AI configuration (junctions for directories, hardlinks/copies for files, backups and stale-link pruning mirroring `install.sh`). Bash, Vim, tmux, and fonts are not ported; those belong to `install.sh` inside WSL. Missing tools are reported with winget commands, never installed. See `doc/windows.md`.
 - `scripts/` and `tests/`: read-only diagnostics and isolated local Bash validation.
 - `doc/` and `README.md`: usage notes and installation instructions.
 - `.kilo/`, `.opencode/`, and `.claude/`: all Kilo-specific, opencode-specific, and Claude Code-specific _project_ configuration respectively. Keep this file tool-neutral.
@@ -41,7 +42,7 @@ Two `AGENTS.md` files exist, and they are not the same thing. This one holds the
 The supported target is Ubuntu 26.x. CI runs `scripts/check.sh` on every push and pull request via `.github/workflows/validate.yml`.
 
 - Run `bash scripts/doctor.sh` for read-only prerequisite and executable-path diagnostics. It does not source personal configuration, inspect credentials, or install tools.
-- Run `bash scripts/check.sh` for syntax, isolated Bash regressions, the opencode plugin tests and their type check, ShellCheck on `scripts/` and `tests/`, JSON validation of the agent config in `.opencode/`, `.kilo/`, `.vscode/`, and `config/`, workflow YAML validation, and Git whitespace. Legacy configuration and bundled code receive syntax/runtime checks, not a clean-lint claim.
+- Run `bash scripts/check.sh` for syntax, isolated Bash regressions, the opencode plugin tests and their type check, ShellCheck on `scripts/` and `tests/`, JSON validation of the agent config in `.opencode/`, `.kilo/`, `.vscode/`, and `config/`, workflow YAML validation, PowerShell parse of `install.ps1`/`powershell/` when `pwsh` is present (SKIP otherwise), and Git whitespace. Legacy configuration and bundled code receive syntax/runtime checks, not a clean-lint claim.
 - Exit codes: `0` means selected checks passed, `1` means a check failed, and `2` means validation is incomplete or usage is invalid. Missing ShellCheck, `jq`, or `python3` blocks full validation; suggest `sudo apt install shellcheck jq`, never install them yourself. CI installs its prerequisites itself, so a blocked run there means a genuine gap.
 - The opencode plugin type check needs the npm tree. `check.sh` skips it when `node_modules/` is absent, so run `npm ci` first for it to count; CI installs the tree, so a skip there means a genuine gap.
 - `--syntax-only` selects syntax checks only. `--no-lint` explicitly excludes ShellCheck; report this exclusion rather than claiming full validation passed. Run `bash tests/run.sh` for standalone isolated runtime tests.

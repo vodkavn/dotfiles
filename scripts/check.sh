@@ -8,7 +8,7 @@ case "${1:-}" in
     --no-lint) mode=no-lint ;;
     --help|-h)
         printf 'Usage: bash scripts/check.sh [--syntax-only|--no-lint]\n'
-        printf 'Default: Bash syntax, isolated regression tests, opencode plugin tests, opencode plugin type check, validation-script lint, agent JSON config, Git whitespace.\n'
+        printf 'Default: Bash syntax, isolated regression tests, opencode plugin tests, opencode plugin type check, validation-script lint, agent JSON config, Git whitespace, PowerShell parse when pwsh is present.\n'
         printf 'Exit codes: 0 = selected checks passed; 1 = failure; 2 = missing prerequisite or invalid usage.\n'
         exit 0
         ;;
@@ -37,6 +37,7 @@ files=("$root/bashrc" "$root/bash_profile" "$root/bash_logout" "$root/install.sh
     "$root"/config/claude/*.sh
     "$root"/scripts/**/*.sh "$root"/tests/**/*.sh)
 lint_files=("$root"/scripts/**/*.sh "$root"/tests/**/*.sh "$root"/config/claude/*.sh)
+ps_files=("$root/install.ps1" "$root"/powershell/*.ps1)
 json_files=("$root"/.opencode/**/*.json "$root"/.kilo/*.json "$root"/.vscode/*.json
     "$root"/config/**/*.json)
 meta_files=("$root"/.opencode/commands/*.md "$root"/.opencode/agents/*.md \
@@ -218,6 +219,40 @@ PY
         printf 'PASS: agent metadata (.opencode/, config/opencode/ and config/claude/ commands, agents, skills; %s files)\n' "$meta_count"
     fi
 
+    # install.ps1 is the Windows installer (see doc/windows.md). It cannot run
+    # on this Linux target, but when pwsh is present parse it and the profile
+    # snippet so a syntax error surfaces before the first Windows run instead
+    # of during it. Absent pwsh is a SKIP, the same treatment as node above:
+    # pwsh comes from the contributor's own toolchain, CI has none, and the
+    # Bash suite stays the hard gate. The path travels through the
+    # environment rather than the -Command string, so spaces or quotes in
+    # the checkout path cannot break the parse.
+    ps_errors=0
+    ps_count=0
+    if (( ${#ps_files[@]} == 0 )); then
+        printf 'SKIP: no install.ps1 or powershell/*.ps1 found; PowerShell syntax not checked\n'
+        skipped=$((skipped + 1))
+    elif ! command -v pwsh >/dev/null 2>&1 || ! pwsh_bin=$(type -P pwsh); then
+        printf 'SKIP: pwsh unavailable; PowerShell syntax not checked (install PowerShell 7 to check install.ps1)\n'
+        skipped=$((skipped + 1))
+    else
+        for file in "${ps_files[@]}"; do
+            [ -r "$file" ] || continue
+            ps_count=$((ps_count + 1))
+            # $tokens/$errors are PowerShell variables expanded by pwsh, not bash.
+            # shellcheck disable=SC2016
+            if ! DOTFILES_PS_FILE="$file" "$pwsh_bin" -NoProfile -Command '$tokens=$null; $errors=$null; [void][System.Management.Automation.Language.Parser]::ParseFile($env:DOTFILES_PS_FILE, [ref]$tokens, [ref]$errors); if ($errors) { exit 1 }'; then
+                printf 'FAIL: PowerShell parse: %s\n' "${file#"$root/"}" >&2
+                ps_errors=$((ps_errors + 1))
+            fi
+        done
+        if (( ps_errors )); then
+            failures=$((failures + 1))
+        else
+            printf 'PASS: PowerShell parse (install.ps1, powershell/; %s files)\n' "$ps_count"
+        fi
+    fi
+
     # GitHub Actions workflows are YAML. A malformed one fails only after a push,
     # so parse it here. python3 is on the runner image and on Ubuntu; when it is
     # absent this is a BLOCKED run, never a silent pass.
@@ -247,7 +282,7 @@ PY
         whitespace_errors=$((whitespace_errors + 1))
     fi
     # Git diff does not see new untracked scripts, so check those separately.
-    for file in "${checked[@]}"; do
+    for file in "${checked[@]}" "${ps_files[@]}"; do
         relative=${file#"$root/"}
         if ! "$git_bin" -C "$root" ls-files --error-unmatch -- "$relative" >/dev/null 2>&1; then
             "$git_bin" diff --no-index --check /dev/null "$file"

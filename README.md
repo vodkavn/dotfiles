@@ -1,51 +1,46 @@
 # Linux Workspace Configuration
 
-My vimrc, bashrc, git, tmux... config for linux workspace
+Bash/Vim/tmux config for Linux, a subset installer for native Windows, and
+the global AI tooling config (opencode, Claude Code) for both.
 
 ## Installation
+
+Linux:
 
 ```bash
 bash -c "`curl -fsSL https://raw.githubusercontent.com/vodkavn/dotfiles/master/install.sh`"
 ```
 
-### What will this command do?
+Windows (PowerShell; Git + PowerShell + AI config only — no Bash/Vim/tmux,
+use WSL for those, see [Windows](doc/windows.md)):
 
-- The script above will backup any existing config files/folders
-  - `.vim`
-  - `.vimrc`
-  - `.bash`
-  - `.bashrc`
-  - `.bash_profile`
-  - `.bash_logout`
-
-  into `.setting_backup_{timestamp}` folder, and add create symlinks to the new config files/folders
-
-- These files below will be skipped if existed
-  - `.gitconfig`
-  - `.tmux.conf`
-
-## Local Validation
-
-For Ubuntu 26.x, without changing your installed configuration:
-
-```bash
-bash scripts/doctor.sh
-bash scripts/check.sh
+```powershell
+irm https://raw.githubusercontent.com/vodkavn/dotfiles/master/install.ps1 | iex
 ```
 
-Full checks require ShellCheck and bash-completion. See `bash scripts/check.sh --help`
-for options or [AGENTS.md](AGENTS.md) for validation details.
+Both one-liners clone/update the repo into `~/.dotfiles` first, back up
+replaced files to `.setting_backup_{timestamp}/`, and install no packages
+(missing tools are reported with their install commands; the Windows
+bootstrap needs `git` and prints the winget command for it when absent).
 
-## Continuous Integration
+The Linux installer symlinks `.vim`, `.vimrc`, `.bash`, `.bashrc`,
+`.bash_profile`, and `.bash_logout` from the repo, copies `.gitconfig` and
+`.tmux.conf` only when absent, and links the global AI config — see
+[AI Coding](doc/ai.md). To preview the Windows changes instead of applying
+them, clone first and run `.\install.ps1 -DryRun`.
 
-`.github/workflows/validate.yml` runs `bash scripts/check.sh` on every push and
-pull request, so a change that breaks the suite locally fails on the runner too.
-It installs its own prerequisites (`bash-completion`, `jq`, `shellcheck`) and
-checks out without submodules, since `vim/bundle/` is vendored third-party code
-that no check reads.
+## Validation
 
-Workflow YAML is itself checked by `scripts/check.sh`, so a malformed workflow
-fails locally instead of after a push.
+Ubuntu 26.x, without touching the installed config:
+
+```bash
+bash scripts/doctor.sh   # read-only diagnostics
+bash scripts/check.sh    # full gate; needs ShellCheck, jq, bash-completion
+```
+
+Options, exit codes (`2` = incomplete, never a pass), and CI
+(`.github/workflows/validate.yml` runs the same gate on every push/PR):
+`bash scripts/check.sh --help` and [AGENTS.md](AGENTS.md).
 
 ## Cheatsheet
 
@@ -55,6 +50,7 @@ fails locally instead of after a push.
 - [Git](doc/git.md)
 - [Tmux](doc/tmux.md)
 - [Vim](doc/vim.md)
+- [Windows](doc/windows.md)
 - [OpenVPN](doc/openvpn.md)
 - [Dracula Theme](doc/dracula.md)
 
