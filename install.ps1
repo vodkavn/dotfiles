@@ -423,9 +423,11 @@ try {
 # plugin or skill under config\opencode\ needs no edit here. The one
 # exception is opencode.json: it carries "shell": "/bin/bash", which cannot
 # work natively on Windows, so it is copied (never hardlinked -- editing a
-# hardlink would edit the repository file) with the shell rewritten to the
-# pwsh/bash executable found on PATH, or the key removed when neither
-# exists. Re-run after editing the source to refresh the copy.
+# hardlink would edit the repository file) with only the shell value
+# rewritten textually to the pwsh/bash executable found on PATH, or its
+# line removed when neither exists. Textual, not via ConvertTo-Json, so
+# the copy keeps the repository formatting byte for byte. Re-run after
+# editing the source to refresh the copy.
 #
 # Disabled plugins mirror $ai_disabled_plugins in install.sh; keep the two
 # lists in sync. Blank the entry here (and there) to install the plugin.
@@ -444,23 +446,39 @@ $aiSrc = Join-Path $script:RepoRoot 'config\opencode'
 function Ensure-OpencodeJson {
     param([string]$Src, [string]$Dst)
     try {
-        $json = Get-Content -Raw -LiteralPath $Src | ConvertFrom-Json
-        $shellProp = $json.PSObject.Properties['shell']
-        if ($shellProp -and $shellProp.Value -eq '/bin/bash') {
-            $shellCmd = Get-Command pwsh -ErrorAction SilentlyContinue
-            if (-not $shellCmd) { $shellCmd = Get-Command bash -ErrorAction SilentlyContinue }
-            if ($shellCmd) {
-                $shellProp.Value = $shellCmd.Source
+        # Rewrite on the raw text, never via ConvertTo-Json: re-emitting the
+        # parsed object reformats the whole file (Windows PowerShell 5.1
+        # aligns values to the longest key and escapes apostrophes as
+        # \u0027), while the file in the repo is hand-formatted. Only the
+        # shell value changes; every other byte stays the source's, so the
+        # copy keeps the repository formatting and re-runs compare clean.
+        $desired = [IO.File]::ReadAllText($Src)
+        $shellCmd = Get-Command pwsh -ErrorAction SilentlyContinue
+        if (-not $shellCmd) { $shellCmd = Get-Command bash -ErrorAction SilentlyContinue }
+        if ($shellCmd) {
+            $escaped = $shellCmd.Source.Replace('\', '\\').Replace('"', '\"')
+            $match = [regex]::Match($desired, '("shell"\s*:\s*")(/bin/bash)(",)')
+            if ($match.Success) {
+                $value = $match.Groups[2]
+                $desired = $desired.Substring(0, $value.Index) + $escaped + $desired.Substring($value.Index + $value.Length)
                 Write-Step ("--> opencode.json: shell /bin/bash -> " + $shellCmd.Source + " (Windows copy)")
             } else {
-                $json.PSObject.Properties.Remove('shell')
-                Write-Step '--> opencode.json: shell /bin/bash removed (no pwsh/bash on PATH; opencode default will be used)'
+                Write-Step '-->   WARNING: no "shell": "/bin/bash" found in opencode.json; copying it unchanged'
+            }
+        } else {
+            $match = [regex]::Match($desired, '(?m)^[ \t]*"shell"\s*:\s*"/bin/bash"\s*,\s*\r?\n')
+            if ($match.Success) {
+                $desired = $desired.Substring(0, $match.Index) + $desired.Substring($match.Index + $match.Length)
+                Write-Step '--> opencode.json: shell line removed (no pwsh/bash on PATH; opencode default will be used)'
+            } else {
+                Write-Step '-->   WARNING: no removable "shell" line found in opencode.json; copying it unchanged'
             }
         }
-        $desired = ($json | ConvertTo-Json -Depth 20) -replace "`r`n", "`n"
+        if (-not $desired.EndsWith("`n")) { $desired += "`n" }
+        $desiredNorm = ($desired -replace "`r`n", "`n").Trim()
         if (Test-Path -LiteralPath $Dst) {
             $existing = ([IO.File]::ReadAllText($Dst) -replace "`r`n", "`n").Trim()
-            if ($existing -eq $desired.Trim()) {
+            if ($existing -eq $desiredNorm) {
                 Write-Step ("--> " + $Dst + " unchanged")
                 return
             }
@@ -475,7 +493,7 @@ function Ensure-OpencodeJson {
         Write-Step ("--> Installing " + $Dst + " (Windows copy)")
         if ($DryRun) { return }
         Ensure-ParentDirectory $Dst
-        [IO.File]::WriteAllText($Dst, $desired + "`n", (New-Object Text.UTF8Encoding $false))
+        [IO.File]::WriteAllText($Dst, $desired, (New-Object Text.UTF8Encoding $false))
         try { Get-Content -Raw -LiteralPath $Dst | ConvertFrom-Json | Out-Null }
         catch { Write-Step '-->   WARNING: opencode.json is not valid JSON after the copy' }
     } catch {
